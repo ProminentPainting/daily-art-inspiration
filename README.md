@@ -9,6 +9,7 @@ A standalone, WordPress-independent digital art gallery. It uses a static fronte
 - Dynamic XML sitemap and RSS feed
 - Protected publishing endpoint (POST /api/publish)
 - Unlinked, noindex publisher page; publishing requires a secret token
+- Protected one-time importer for 12 archived Daily Art images dated 13–19 December 2026
 - Netlify Blobs storage for image and article records
 
 There are no WordPress dependencies, WordPress API calls, WordPress media links, plugins or external CMS requirements.
