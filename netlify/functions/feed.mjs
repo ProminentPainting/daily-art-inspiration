@@ -1,45 +1,7 @@
-[build]
-  publish = "public"
-  functions = "netlify/functions"
-  command = "npm run build"
-
-[build.environment]
-  NODE_VERSION = "22"
-
-[functions]
-  node_bundler = "esbuild"
-
-[[redirects]]
-  from = "/api/posts"
-  to = "/.netlify/functions/posts"
-  status = 200
-
-[[redirects]]
-  from = "/api/publish"
-  to = "/.netlify/functions/publish"
-  status = 200
-
-[[redirects]]
-  from = "/api/import-week"
-  to = "/.netlify/functions/import-week"
-  status = 200
-
-[[redirects]]
-  from = "/api/image/:slug"
-  to = "/.netlify/functions/image?slug=:slug"
-  status = 200
-
-[[redirects]]
-  from = "/art/:slug"
-  to = "/.netlify/functions/article?slug=:slug"
-  status = 200
-
-[[redirects]]
-  from = "/sitemap.xml"
-  to = "/.netlify/functions/sitemap"
-  status = 200
-
-[[redirects]]
-  from = "/feed.xml"
-  to = "/.netlify/functions/feed"
-  status = 200
+import { getAllPosts, siteOrigin, escapeHtml, plainText } from './_shared.mjs';
+export default async (request) => {
+  const origin = siteOrigin(request), posts = await getAllPosts();
+  const items = posts.map((post) => `<item><title>${escapeHtml(post.title)}</title><link>${origin}/.netlify/functions/article?slug=${encodeURIComponent(post.slug)}</link><guid>${origin}/.netlify/functions/article?slug=${encodeURIComponent(post.slug)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate><description>${escapeHtml(plainText(post.excerpt))}</description></item>`).join('');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Daily Art Inspiration</title><link>${origin}</link><description>Original artwork, visual ideas and a daily moment of inspiration.</description>${items}</channel></rss>`;
+  return new Response(xml, { headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': 'public, max-age=900' } });
+};
