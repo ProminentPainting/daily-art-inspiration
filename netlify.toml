@@ -20,6 +20,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/import-week"
+  to = "/.netlify/functions/import-week"
+  status = 200
+
+[[redirects]]
   from = "/api/image/:slug"
   to = "/.netlify/functions/image?slug=:slug"
   status = 200
