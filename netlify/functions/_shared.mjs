@@ -1,6 +1,6 @@
 import { getStore } from '@netlify/blobs';
 
-export const store = getStore('daily-art-inspiration');
+export const store = getStore({ name: 'daily-art-inspiration', consistency: 'strong' });
 
 export function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), { status, headers: {
