@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Import weekly artworks | Daily Art Inspiration</title>
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/"><span class="brand-mark">DAI</span><span><strong>Daily Art</strong><small>INSPIRATION</small></span></a>
+  <nav class="main-nav"><a href="/artworks.html">View gallery ↗</a></nav>
+</header>
+<main class="shell publisher">
+  <p class="eyebrow">ONE-TIME CONTENT TRANSFER</p>
+  <h1>Import the <em>last week.</em></h1>
+  <p class="page-lede">This securely copies 12 selected Daily Art images dated 13–19 December 2026 from the Prominent Painting media archive into the new Netlify gallery. Images are stored on this site after import; the gallery will no longer depend on the original image URLs.</p>
+  <form id="import-form">
+    <label>Publishing token<input name="token" type="password" required autocomplete="off"></label>
+    <button class="button" type="submit">Import 12 artworks ↗</button>
+  </form>
+  <p id="import-status" role="status" aria-live="polite"></p>
+  <ol id="import-log"></ol>
+</main>
+<footer class="site-footer"><div class="shell footer-bottom"><span>DAILY ART INSPIRATION</span><a href="/artworks.html">Return to gallery</a></div></footer>
+<script>
+const form = document.getElementById('import-form');
+const status = document.getElementById('import-status');
+const log = document.getElementById('import-log');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const token = String(new FormData(form).get('token') || '');
+  const button = form.querySelector('button');
+  button.disabled = true;
+  log.replaceChildren();
+  let count = 0;
+  try {
+    for (let index = 0; index < 12; index++) {
+      status.textContent = 'Importing artwork ' + (index + 1) + ' of 12…';
+      const response = await fetch('/api/import-week', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + token },
+        body: JSON.stringify({ index })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || ('Import failed at item ' + (index + 1)));
+      count++;
+      const li = document.createElement('li');
+      li.textContent = result.title + (result.skipped ? ' — already imported' : ' — published');
+      log.append(li);
+    }
+    status.textContent = count + ' of 12 artworks imported. Open the gallery to check them.';
+    const link = document.createElement('a');
+    link.href = '/artworks.html';
+    link.textContent = 'View the artwork gallery';
+    link.className = 'text-link';
+    status.append(' ');
+    status.append(link);
+  } catch (error) {
+    status.textContent = count + ' of 12 completed. ' + (error.message || 'The import stopped.');
+  } finally {
+    form.reset();
+    button.disabled = false;
+  }
+});
+</script>
+</body></html>
