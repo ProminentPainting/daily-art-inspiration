@@ -31,7 +31,7 @@ export default async (request) => {
     const palette = paletteRaw.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 8);
     await store.set(imageKey, imageBytes, { metadata: { contentType: image.type, filename: image.name || `${slug}.${image.type.split('/')[1]}` } });
     const post = {
-      id: slug, slug, title, excerpt, contentHtml, altText, imageUrl: `/api/image/${slug}`, imageType: image.type,
+      id: slug, slug, title, excerpt, contentHtml, altText, imageUrl: `/.netlify/functions/image?slug=${encodeURIComponent(slug)}`, imageType: image.type,
       date: Number.isNaN(Date.parse(date)) ? new Date().toISOString() : new Date(date).toISOString(),
       postType, movement, medium, labels, palette, status: 'published', updatedAt: new Date().toISOString(),
     };
