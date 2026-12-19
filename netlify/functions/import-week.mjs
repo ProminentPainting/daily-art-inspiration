@@ -1,4 +1,4 @@
-import { store, json, slugify, requireToken } from './_shared.mjs';
+import { store, json, slugify, requireToken, getAllPosts } from './_shared.mjs';
 
 const artworks = [
   {
@@ -138,7 +138,23 @@ const artworks = [
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export default async (request) => {
-  if (request.method === 'GET') return json({ configured: Boolean(process.env.PUBLISH_TOKEN), total: artworks.length });
+  if (request.method === 'GET') {
+    try {
+      const posts = await getAllPosts();
+      const importedSlugs = new Set(posts.map((post) => post.slug));
+      const importedCount = artworks.filter((item) => importedSlugs.has(slugify(item.slug))).length;
+      return json({
+        configured: Boolean(process.env.PUBLISH_TOKEN),
+        total: artworks.length,
+        imported: importedCount,
+        publishedPosts: posts.length,
+        missing: artworks.filter((item) => !importedSlugs.has(slugify(item.slug))).map((item) => item.title)
+      });
+    } catch (error) {
+      console.error('Import readiness check failed:', error);
+      return json({ configured: Boolean(process.env.PUBLISH_TOKEN), total: artworks.length, error: 'Could not read gallery storage.' }, 500);
+    }
+  }
   if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405, { allow: 'POST' });
   const auth = requireToken(request);
   if (!auth.ok) return json({ error: auth.message }, auth.status);
