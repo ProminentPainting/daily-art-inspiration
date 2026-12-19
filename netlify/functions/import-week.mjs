@@ -202,7 +202,7 @@ export default async (request) => {
     }
     const post = {
       id: slug, slug, title: item.title, excerpt: item.excerpt, contentHtml: item.contentHtml,
-      altText: item.altText, imageUrl: '/api/image/' + slug, imageType: contentType,
+      altText: item.altText, imageUrl: '/.netlify/functions/image?slug=' + encodeURIComponent(slug), imageType: contentType,
       date: item.date, postType: 'artwork', movement: item.movement, medium: item.medium,
       labels: ['Daily Art', item.movement], palette: [], status: 'published',
       updatedAt: new Date().toISOString()
