@@ -5,7 +5,7 @@ export default async (request) => {
   const post = await store.get(`posts/${slug}.json`, { type: 'json' });
   if (!post || post.status !== 'published') return new Response('Not found', { status: 404 });
   const origin = siteOrigin(request), canonical = `${origin}/art/${encodeURIComponent(slug)}`;
-  const image = `${origin}/api/image/${encodeURIComponent(slug)}`;
+  const image = `${origin}/.netlify/functions/image?slug=${encodeURIComponent(slug)}`;
   const description = plainText(post.excerpt).slice(0, 300), safeTitle = escapeHtml(post.title);
   const safeDescription = escapeHtml(description), date = new Date(post.date).toISOString();
   const content = post.contentHtml || `<p>${safeDescription}</p>`, imageAlt = escapeHtml(post.altText);
