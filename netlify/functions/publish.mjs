@@ -16,7 +16,7 @@ export default async (request) => {
     const movement = String(form.get('movement') || '').trim();
     const medium = String(form.get('medium') || '').trim();
     const look = String(form.get('look') || '').trim();
-    const methods = String(form.get('techniques') || '').split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean).slice(0, 8);
+    const methods = String(form.get('techniques') || '').split(/\r?\n/).map((item) => item.trim()).filter(Boolean).slice(0, 8);
     const borrow = String(form.get('borrow') || '').trim();
     const exercise = String(form.get('exercise') || '').trim();
     const paletteNote = String(form.get('paletteNote') || '').trim();
