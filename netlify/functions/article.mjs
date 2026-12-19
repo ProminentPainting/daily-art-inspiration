@@ -4,7 +4,7 @@ export default async (request) => {
   if (!/^[a-z0-9-]{1,90}$/.test(slug)) return new Response('Not found', { status: 404 });
   const post = await store.get(`posts/${slug}.json`, { type: 'json' });
   if (!post || post.status !== 'published') return new Response('Not found', { status: 404 });
-  const origin = siteOrigin(request), canonical = `${origin}/art/${encodeURIComponent(slug)}`;
+  const origin = siteOrigin(request), canonical = `${origin}/.netlify/functions/article?slug=${encodeURIComponent(slug)}`;
   const image = `${origin}/.netlify/functions/image?slug=${encodeURIComponent(slug)}`;
   const description = plainText(post.excerpt).slice(0, 300), safeTitle = escapeHtml(post.title);
   const safeDescription = escapeHtml(description), date = new Date(post.date).toISOString();
