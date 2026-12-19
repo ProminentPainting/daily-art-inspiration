@@ -26,7 +26,7 @@ The project is designed for Netlify's Free plan. It does not require paid servic
 6. Verify `/api/posts`, `/sitemap.xml` and `/feed.xml`. The gallery is empty until the first post is published.
 
 ## Publishing
-The publishing endpoint expects multipart form data with an Authorization Bearer token and fields: title, excerpt, altText, image (PNG/JPEG/WebP/GIF, max 4 MB), optional contentHtml, movement, medium, labels, palette, postType, date and slug. Article markup is reduced to a safe formatting allowlist; unsafe tags and attributes are removed.
+The publishing endpoint expects multipart form data with an Authorization Bearer token and fields: title, excerpt, altText, image (PNG/JPEG/WebP/GIF, max 4 MB), optional contentHtml, movement, medium, labels, palette, postType, date and slug. New artwork posts also require unique learning notes: look, techniques (one per line), borrow, exercise and paletteNote. Article markup is reduced to a safe formatting allowlist; unsafe tags and attributes are removed.
 
 For occasional publishing, visit `/publisher.html`, enter the token, complete the fields and submit. The page does not save the token.
 

@@ -103,7 +103,7 @@ export default async (request) => {
   const safeDescription = escapeHtml(description);
   const imageAlt = escapeHtml(post.altText);
   const date = new Date(post.date).toISOString();
-  const notes = paintingNotes[slug];
+  const notes = post.paintingNotes || paintingNotes[slug];
   const labels = (post.labels || []).map((label) => `<span class="tag">${escapeHtml(label)}</span>`).join('');
   const learning = notes ? `
     <section class="learning-area">
