@@ -143,6 +143,7 @@ export default async (request) => {
       const posts = await getAllPosts();
       const sampleSlug = slugify(artworks[0].slug);
       const sampleImage = await store.getWithMetadata('images/' + sampleSlug, { type: 'arrayBuffer', consistency: 'strong' });
+      const samplePost = await store.getWithMetadata('posts/' + sampleSlug + '.json', { type: 'json', consistency: 'strong' });
       const importedSlugs = new Set(posts.map((post) => post.slug));
       const importedCount = artworks.filter((item) => importedSlugs.has(slugify(item.slug))).length;
       return json({
@@ -153,6 +154,8 @@ export default async (request) => {
         sampleImageExists: Boolean(sampleImage?.data),
         sampleImageBytes: sampleImage?.data?.byteLength || 0,
         sampleImageType: sampleImage?.metadata?.contentType || null,
+        samplePostExists: Boolean(samplePost?.data),
+        sampleImageKey: 'images/' + sampleSlug,
         missing: artworks.filter((item) => !importedSlugs.has(slugify(item.slug))).map((item) => item.title)
       });
     } catch (error) {
@@ -193,6 +196,10 @@ export default async (request) => {
     await store.set('images/' + slug, imageBuffer, {
       metadata: { contentType, filename: slug + '.' + extension, importedFrom: 'ProminentPainting Media Library' }
     });
+    const storedImage = await store.getWithMetadata('images/' + slug, { type: 'arrayBuffer', consistency: 'strong' });
+    if (!storedImage?.data || storedImage.data.byteLength !== imageBuffer.byteLength) {
+      return json({ error: 'Netlify did not return the image after saving it; the image record was not published.', index, title: item.title, writtenBytes: imageBuffer.byteLength, returnedBytes: storedImage?.data?.byteLength || 0 }, 500);
+    }
     const post = {
       id: slug, slug, title: item.title, excerpt: item.excerpt, contentHtml: item.contentHtml,
       altText: item.altText, imageUrl: '/api/image/' + slug, imageType: contentType,
@@ -201,7 +208,7 @@ export default async (request) => {
       updatedAt: new Date().toISOString()
     };
     await store.setJSON(postKey, post);
-    return json({ ok: true, skipped: false, index, total: artworks.length, title: item.title, slug, bytes: imageBuffer.byteLength }, 201);
+    return json({ ok: true, skipped: false, verified: true, index, total: artworks.length, title: item.title, slug, bytes: imageBuffer.byteLength }, 201);
   } catch (error) {
     console.error('Artwork import failed:', error);
     return json({ error: 'Import failed while saving this artwork.', index, title: item.title }, 500);
