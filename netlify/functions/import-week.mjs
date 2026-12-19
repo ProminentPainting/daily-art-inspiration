@@ -138,6 +138,7 @@ const artworks = [
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export default async (request) => {
+  if (request.method === 'GET') return json({ configured: Boolean(process.env.PUBLISH_TOKEN), total: artworks.length });
   if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405, { allow: 'POST' });
   const auth = requireToken(request);
   if (!auth.ok) return json({ error: auth.message }, auth.status);
