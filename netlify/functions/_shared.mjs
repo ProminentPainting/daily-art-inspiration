@@ -54,7 +54,7 @@ export function sanitiseArticleHtml(input = '') {
   const source = String(input).slice(0, 50000);
   const allowed = new Set(['p','h2','h3','ul','ol','li','strong','b','em','i','blockquote','br','a']);
   const voidTags = new Set(['br']);
-  const tokens = source.match(/<!--[\s\S]*?-->|<[^>]*>|[^<]+|</g) || [];
+  const tokens = source.match(/<!--[\\s\\S]*?-->|<[^>]*>|[^<]+|</g) || [];
   const output = [], stack = [];
   for (const token of tokens) {
     if (token.startsWith('<!--')) continue;
