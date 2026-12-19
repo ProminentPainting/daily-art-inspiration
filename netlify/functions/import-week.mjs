@@ -141,6 +141,8 @@ export default async (request) => {
   if (request.method === 'GET') {
     try {
       const posts = await getAllPosts();
+      const sampleSlug = slugify(artworks[0].slug);
+      const sampleImage = await store.getWithMetadata('images/' + sampleSlug, { type: 'arrayBuffer', consistency: 'strong' });
       const importedSlugs = new Set(posts.map((post) => post.slug));
       const importedCount = artworks.filter((item) => importedSlugs.has(slugify(item.slug))).length;
       return json({
@@ -148,6 +150,9 @@ export default async (request) => {
         total: artworks.length,
         imported: importedCount,
         publishedPosts: posts.length,
+        sampleImageExists: Boolean(sampleImage?.data),
+        sampleImageBytes: sampleImage?.data?.byteLength || 0,
+        sampleImageType: sampleImage?.metadata?.contentType || null,
         missing: artworks.filter((item) => !importedSlugs.has(slugify(item.slug))).map((item) => item.title)
       });
     } catch (error) {
@@ -171,7 +176,7 @@ export default async (request) => {
   const postKey = 'posts/' + slug + '.json';
   try {
     const existing = await store.get(postKey, { type: 'json' });
-    if (existing?.status === 'published') return json({ ok: true, skipped: true, index, total: artworks.length, title: item.title, slug });
+    if (existing?.status === 'published' && !body?.force) return json({ ok: true, skipped: true, index, total: artworks.length, title: item.title, slug });
 
     const response = await fetch(item.sourceUrl, { headers: { 'User-Agent': 'DailyArtInspirationImporter/1.0' } });
     if (!response.ok) return json({ error: 'Source image could not be fetched.', index, title: item.title, upstreamStatus: response.status }, 502);
@@ -179,13 +184,13 @@ export default async (request) => {
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(contentType)) {
       return json({ error: 'The source did not return a supported image.', index, title: item.title, contentType }, 415);
     }
-    const imageBytes = new Uint8Array(await response.arrayBuffer());
-    if (!imageBytes.length || imageBytes.byteLength > MAX_IMAGE_BYTES) {
-      return json({ error: 'The image is empty or exceeds the 4 MB import limit.', index, title: item.title, bytes: imageBytes.byteLength }, 413);
+    const imageBuffer = await response.arrayBuffer();
+    if (!imageBuffer.byteLength || imageBuffer.byteLength > MAX_IMAGE_BYTES) {
+      return json({ error: 'The image is empty or exceeds the 4 MB import limit.', index, title: item.title, bytes: imageBuffer.byteLength }, 413);
     }
 
     const extension = contentType === 'image/jpeg' ? 'jpg' : contentType.split('/')[1];
-    await store.set('images/' + slug, imageBytes, {
+    await store.set('images/' + slug, imageBuffer, {
       metadata: { contentType, filename: slug + '.' + extension, importedFrom: 'ProminentPainting Media Library' }
     });
     const post = {
@@ -196,7 +201,7 @@ export default async (request) => {
       updatedAt: new Date().toISOString()
     };
     await store.setJSON(postKey, post);
-    return json({ ok: true, skipped: false, index, total: artworks.length, title: item.title, slug, bytes: imageBytes.byteLength }, 201);
+    return json({ ok: true, skipped: false, index, total: artworks.length, title: item.title, slug, bytes: imageBuffer.byteLength }, 201);
   } catch (error) {
     console.error('Artwork import failed:', error);
     return json({ error: 'Import failed while saving this artwork.', index, title: item.title }, 500);
