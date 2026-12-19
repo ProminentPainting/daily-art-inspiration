@@ -3,16 +3,16 @@
 A standalone, WordPress-independent digital art gallery. It uses a static frontend, Netlify Functions and Netlify Blobs. New articles and images are written to Blobs at runtime, so daily content additions do **not** require a new production deploy.
 
 ## Included
-- Responsive editorial gallery homepage and searchable artwork archive
+- Responsive editorial gallery homepage and searchable artwork archive, using real imported paintings rather than CSS geometric image placeholders
 - Movements & Styles guide and About page
-- Dynamic artwork pages at /art/:slug with canonical URLs, social metadata and Article structured data
+- Dynamic artwork pages with image-specific observations, technique notes, palettes and practical painting exercises, plus Article structured data
 - Dynamic XML sitemap and RSS feed
 - Protected publishing endpoint (POST /api/publish)
 - Unlinked, noindex publisher page; publishing requires a secret token
 - Protected one-time importer for 12 archived Daily Art images dated 13–19 December 2026
 - Netlify Blobs storage for image and article records
 
-There are no WordPress dependencies, WordPress API calls, WordPress media links, plugins or external CMS requirements.
+There are no WordPress dependencies, WordPress API calls, WordPress media links, plugins or external CMS requirements. The gallery includes a contextual link to ProminentPainting.com for further painting guides and creative tools.
 
 ## Cost controls
 The project is designed for Netlify's Free plan. It does not require paid services or custom domains. Check the current Netlify usage dashboard; do not upgrade, buy credits or enable paid add-ons. Posts are published through Netlify Blobs rather than a new deployment each time. Image uploads are capped at 4 MB to leave room under Netlify's buffered function payload limit.
