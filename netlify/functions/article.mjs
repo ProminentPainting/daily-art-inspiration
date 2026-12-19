@@ -92,30 +92,30 @@ const listHtml = (items) => '<ul>' + items.map((item) => '<li>' + escapeHtml(ite
 export default async (request) => {
   const slug = new URL(request.url).searchParams.get('slug') || '';
   if (!/^[a-z0-9-]{1,90}$/.test(slug)) return new Response('Not found', { status: 404 });
-  const post = await store.get(\`posts/\${slug}.json\`, { type: 'json' });
+  const post = await store.get(`posts/${slug}.json`, { type: 'json' });
   if (!post || post.status !== 'published') return new Response('Not found', { status: 404 });
 
   const origin = siteOrigin(request);
-  const canonical = \`\${origin}/.netlify/functions/article?slug=\${encodeURIComponent(slug)}\`;
-  const image = \`\${origin}/.netlify/functions/image?slug=\${encodeURIComponent(slug)}\`;
+  const canonical = `${origin}/.netlify/functions/article?slug=${encodeURIComponent(slug)}`;
+  const image = `${origin}/.netlify/functions/image?slug=${encodeURIComponent(slug)}`;
   const description = plainText(post.excerpt).slice(0, 300);
   const safeTitle = escapeHtml(post.title);
   const safeDescription = escapeHtml(description);
   const imageAlt = escapeHtml(post.altText);
   const date = new Date(post.date).toISOString();
   const notes = paintingNotes[slug];
-  const labels = (post.labels || []).map((label) => \`<span class="tag">\${escapeHtml(label)}</span>\`).join('');
-  const learning = notes ? \`
+  const labels = (post.labels || []).map((label) => `<span class="tag">${escapeHtml(label)}</span>`).join('');
+  const learning = notes ? `
     <section class="learning-area">
       <div class="learning-heading"><p class="eyebrow">LOOK · LEARN · MAKE</p><h2>Take inspiration into your next painting</h2></div>
       <div class="learning-grid">
-        <section class="learning-card"><h3>Look more closely</h3><p>\${escapeHtml(notes.look)}</p></section>
-        <section class="learning-card"><h3>Techniques to notice</h3>\${listHtml(notes.methods)}</section>
-        <section class="learning-card"><h3>What you can borrow</h3><p>\${escapeHtml(notes.borrow)}</p></section>
-        <section class="learning-card"><h3>Palette to try</h3><p>\${escapeHtml(notes.palette)}</p></section>
-        <section class="learning-card studio-exercise"><h3>A small studio exercise</h3><p>\${escapeHtml(notes.exercise)}</p></section>
+        <section class="learning-card"><h3>Look more closely</h3><p>${escapeHtml(notes.look)}</p></section>
+        <section class="learning-card"><h3>Techniques to notice</h3>${listHtml(notes.methods)}</section>
+        <section class="learning-card"><h3>What you can borrow</h3><p>${escapeHtml(notes.borrow)}</p></section>
+        <section class="learning-card"><h3>Palette to try</h3><p>${escapeHtml(notes.palette)}</p></section>
+        <section class="learning-card studio-exercise"><h3>A small studio exercise</h3><p>${escapeHtml(notes.exercise)}</p></section>
       </div>
-    </section>\` : '';
+    </section>` : '';
 
   const structured = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'Article', headline: post.title,
@@ -124,18 +124,18 @@ export default async (request) => {
     publisher: { '@type': 'Organization', name: 'Daily Art Inspiration' },
   }).replace(/</g, '\\\\u003c');
 
-  const html = \`<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\${safeTitle} | Daily Art Inspiration</title><meta name="description" content="\${safeDescription}"><link rel="canonical" href="\${canonical}"><meta property="og:type" content="article"><meta property="og:title" content="\${safeTitle}"><meta property="og:description" content="\${safeDescription}"><meta property="og:image" content="\${image}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/assets/styles.css?v=5"><script type="application/ld+json">\${structured}</script></head><body>
+  const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle} | Daily Art Inspiration</title><meta name="description" content="${safeDescription}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="article"><meta property="og:title" content="${safeTitle}"><meta property="og:description" content="${safeDescription}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/assets/styles.css?v=5"><script type="application/ld+json">${structured}</script></head><body>
   <header class="site-header"><a class="brand" href="/"><span class="brand-mark">DAI</span><span><strong>Daily Art</strong><small>INSPIRATION</small></span></a><nav><a href="/">Home</a><a href="/artworks.html">Artworks</a><a href="/movements.html">Movements &amp; Styles</a><a href="/about.html">About</a></nav></header>
   <main class="article-wrap"><a class="back-link" href="/artworks.html">← All artworks</a>
-    <p class="eyebrow">\${escapeHtml(post.movement || post.postType || 'Gallery feature')} · \${new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-    <h1>\${safeTitle}</h1><p class="article-lede">\${safeDescription}</p>
-    <figure class="article-image"><img src="\${image}" alt="\${imageAlt}" loading="eager"><figcaption>\${imageAlt}</figcaption></figure>
-    <article class="prose">\${post.contentHtml || \`<p>\${safeDescription}</p>\`}</article>
-    \${learning}
+    <p class="eyebrow">${escapeHtml(post.movement || post.postType || 'Gallery feature')} · ${new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+    <h1>${safeTitle}</h1><p class="article-lede">${safeDescription}</p>
+    <figure class="article-image"><img src="${image}" alt="${imageAlt}" loading="eager"><figcaption>${imageAlt}</figcaption></figure>
+    <article class="prose">${post.contentHtml || `<p>${safeDescription}</p>`}</article>
+    ${learning}
     <p class="article-source-note">Artwork created for Daily Art Inspiration. Artist and movement references are influences for discussion, not claims of authorship. For practical painting tutorials, materials advice and creative tools, visit <a href="https://prominentpainting.com/" target="_blank" rel="noopener noreferrer">ProminentPainting.com ↗</a>.</p>
-    <div class="article-tags">\${labels}</div><a class="button button-outline" href="/artworks.html">Return to the gallery</a>
+    <div class="article-tags">${labels}</div><a class="button button-outline" href="/artworks.html">Return to the gallery</a>
   </main>
-  <footer class="site-footer"><div class="shell footer-bottom"><span>© \${new Date().getFullYear()} Daily Art Inspiration</span><a href="https://prominentpainting.com/" target="_blank" rel="noopener noreferrer">More painting guides &amp; creative tools at ProminentPainting.com ↗</a></div></footer>
-  </body></html>\`;
+  <footer class="site-footer"><div class="shell footer-bottom"><span>© ${new Date().getFullYear()} Daily Art Inspiration</span><a href="https://prominentpainting.com/" target="_blank" rel="noopener noreferrer">More painting guides &amp; creative tools at ProminentPainting.com ↗</a></div></footer>
+  </body></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
 };
