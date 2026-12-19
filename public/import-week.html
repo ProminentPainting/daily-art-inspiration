@@ -27,6 +27,11 @@
 const form = document.getElementById('import-form');
 const status = document.getElementById('import-status');
 const log = document.getElementById('import-log');
+fetch('/api/import-week').then((response) => response.json()).then((result) => {
+  status.textContent = result.configured
+    ? 'Publishing is configured. Enter the PUBLISH_TOKEN and start the import.'
+    : 'PUBLISH_TOKEN is not configured in Netlify yet. Add it under Site configuration → Environment variables, then redeploy.';
+}).catch(() => { status.textContent = 'The import function is not available yet. Wait for the latest GitHub deployment to finish, then refresh this page.'; });
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const token = String(new FormData(form).get('token') || '');
