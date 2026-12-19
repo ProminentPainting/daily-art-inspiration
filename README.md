@@ -8,7 +8,7 @@ A standalone, WordPress-independent digital art gallery. It uses a static fronte
 - Dynamic artwork pages at /art/:slug with canonical URLs, social metadata and Article structured data
 - Dynamic XML sitemap and RSS feed
 - Protected publishing endpoint (POST /api/publish)
-- Unlinked publisher page for occasional editorial posts
+- Unlinked, noindex publisher page; publishing requires a secret token
 - Netlify Blobs storage for image and article records
 
 There are no WordPress dependencies, WordPress API calls, WordPress media links, plugins or external CMS requirements.
