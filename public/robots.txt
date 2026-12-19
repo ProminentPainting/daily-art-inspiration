@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /publisher.html
+Disallow: /import-week.html
 Sitemap: /sitemap.xml
