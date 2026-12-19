@@ -13,7 +13,7 @@
 </header>
 <main class="shell publisher">
   <p class="eyebrow">ONE-TIME CONTENT TRANSFER</p>
-  <h1>Import the <em>last week.</em></h1>
+  <h1>Repair the <em>artwork images.</em></h1>
   <p class="page-lede">This refreshes the 12 imported artwork files using Netlify's binary-safe storage format. Existing gallery records are updated in place; no duplicate posts are created.</p>
   <form id="import-form">
     <label>Publishing token<input name="token" type="password" required autocomplete="off"></label>
@@ -29,7 +29,7 @@ const status = document.getElementById('import-status');
 const log = document.getElementById('import-log');
 fetch('/api/import-week').then((response) => response.json()).then((result) => {
   status.textContent = result.configured
-    ? 'Publishing is configured. Enter the PUBLISH_TOKEN and start the import.'
+    ? 'Publishing is configured. Enter the PUBLISH_TOKEN and start the image repair.'
     : 'PUBLISH_TOKEN is not configured in Netlify yet. Add it under Site configuration → Environment variables, then redeploy.';
 }).catch(() => { status.textContent = 'The import function is not available yet. Wait for the latest GitHub deployment to finish, then refresh this page.'; });
 form.addEventListener('submit', async (event) => {
@@ -54,7 +54,7 @@ form.addEventListener('submit', async (event) => {
       li.textContent = result.title + (result.skipped ? ' — already imported' : ' — published');
       log.append(li);
     }
-    status.textContent = count + ' of 12 artworks images repaired. Open the gallery to check them.';
+    status.textContent = count + ' of 12 artwork images repaired. Open the gallery to check them.';
     const link = document.createElement('a');
     link.href = '/artworks.html';
     link.textContent = 'View the artwork gallery';
