@@ -125,7 +125,7 @@ export default async (request) => {
   }).replace(/</g, '\\\\u003c');
 
   const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle} | Daily Art Inspiration</title><meta name="description" content="${safeDescription}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="article"><meta property="og:title" content="${safeTitle}"><meta property="og:description" content="${safeDescription}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/assets/styles.css?v=5"><script type="application/ld+json">${structured}</script></head><body>
-  <header class="site-header"><a class="brand" href="/"><span class="brand-mark">DAI</span><span><strong>Daily Art</strong><small>INSPIRATION</small></span></a><nav><a href="/">Home</a><a href="/artworks.html">Artworks</a><a href="/movements.html">Movements &amp; Styles</a><a href="/about.html">About</a></nav></header>
+  <header class="site-header"><a class="brand" href="/" aria-label="Daily Art Inspiration home"><span class="brand-mark">DAI</span><span><strong>Daily Art</strong><small>INSPIRATION</small></span></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="main-nav"><a href="/">Home</a><a href="/artworks.html">Artworks</a><a href="/movements.html">Movements &amp; Styles</a><a href="/about.html">About</a></nav></header>
   <main class="article-wrap"><a class="back-link" href="/artworks.html">← All artworks</a>
     <p class="eyebrow">${escapeHtml(post.movement || post.postType || 'Gallery feature')} · ${new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
     <h1>${safeTitle}</h1><p class="article-lede">${safeDescription}</p>
@@ -136,6 +136,14 @@ export default async (request) => {
     <div class="article-tags">${labels}</div><a class="button button-outline" href="/artworks.html">Return to the gallery</a>
   </main>
   <footer class="site-footer"><div class="shell footer-bottom"><span>© ${new Date().getFullYear()} Daily Art Inspiration</span><a href="https://prominentpainting.com/" target="_blank" rel="noopener noreferrer">More painting guides &amp; creative tools at ProminentPainting.com ↗</a></div></footer>
+  <script>
+    const menuToggle = document.querySelector('.menu-toggle');
+    const mainNav = document.querySelector('.main-nav');
+    if (menuToggle && mainNav) menuToggle.addEventListener('click', () => {
+      const open = mainNav.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+  </script>
   </body></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
 };
