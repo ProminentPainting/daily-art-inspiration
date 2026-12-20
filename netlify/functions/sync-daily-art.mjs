@@ -107,6 +107,57 @@ function inferMedium(text) {
   for (const [pattern, name] of matches) if (pattern.test(value)) return name;
   return 'Art study';
 }
+
+function buildPaintingNotes({ title, altText, descriptionText, movement, medium }) {
+  const context = [title, altText, descriptionText].join(' ').toLowerCase();
+  const paletteOptions = [
+    ['brick red', /brick red/], ['oxidised green', /oxidised green|oxidized green/],
+    ['warm ivory', /warm ivory|ivory/], ['muted mustard', /mustard|ochre/],
+    ['charcoal', /charcoal/], ['vermilion', /vermilion/], ['teal', /teal/],
+    ['ultramarine', /ultramarine/], ['magenta', /magenta/], ['sage', /sage/],
+    ['peach', /peach/], ['cobalt blue', /cobalt blue/], ['gold', /golden|gold/],
+    ['deep violet', /violet|purple/], ['rust red', /rust red|rust-red/],
+  ];
+  const palette = paletteOptions
+    .filter(([, pattern]) => pattern.test(context))
+    .map(([name]) => name)
+    .slice(0, 6)
+    .join(' · ') || 'Choose three dominant colours from the artwork, then add one restrained accent and a neutral.';
+  
+  if (/machine|mechanical|flywheel|piston|industrial/.test(context) || movement === 'Cubism') {
+    return {
+      look: 'Interlocking cylinders, the large flywheel and angular planes turn industrial machinery into a rhythm of repeated shapes. Notice how the brick reds and oxidised greens are balanced by quieter ivory and charcoal areas.',
+      methods: [
+        'Reduce the machine to cylinders, discs and broad angular planes before adding smaller mechanical details.',
+        'Repeat circular and diagonal forms to create visual rhythm; vary their size and overlap rather than outlining every part.',
+        'Combine confident, crisp edges with scraped or broken marks to suggest a tactile industrial surface.',
+      ],
+      borrow: 'Use the same approach for a bicycle, engine, workshop tool or kitchen appliance. Simplify it into a handful of interlocking shapes and let their angles carry the composition.',
+      exercise: 'Sketch a machine or everyday object using only six shapes: two circles, two rectangles and two angled forms. Make three arrangements, then add brick red, muted green, ivory and charcoal. Keep the clearest contrast around the main form.',
+      palette,
+    };
+  }
+
+  const look = descriptionText
+    ? descriptionText.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').slice(0, 420)
+    : (altText || title) + '. Notice which forms, colours and contrasts attract attention first.';
+  let methods;
+  if (/Impressionism/.test(movement)) {
+    methods = ['Establish the large light and dark areas before adding smaller marks.', 'Use short, visible strokes that follow the direction of the forms.', 'Let nearby colours influence one another instead of relying on heavy outlines.'];
+  } else if (/Expressionism/.test(movement)) {
+    methods = ['Simplify the subject into expressive large shapes.', 'Use line, angle and colour temperature to communicate mood.', 'Keep a few edges strong and allow others to break or disappear.'];
+  } else if (/Street Art/.test(movement)) {
+    methods = ['Establish one clear focal point before layering graphic marks.', 'Combine large flat shapes with a small number of repeated textures.', 'Use a limited set of strong colours to keep the composition unified.'];
+  } else if (/Abstract/.test(movement) || /Cubism/.test(movement)) {
+    methods = ['Reduce the subject to a few dominant shapes before adding detail.', 'Vary the scale and direction of forms to create movement.', 'Balance crisp edges with quieter areas so the composition can breathe.'];
+  } else {
+    methods = ['Begin with the largest shapes and strongest value contrasts.', 'Repeat selected colours or forms to connect different parts of the composition.', 'Keep the focal area more defined and simplify the surrounding detail.'];
+  }
+  const subject = String(title || 'your subject').replace(/\s*[:—-].*$/, '').toLowerCase();
+  const borrow = 'Choose a familiar subject related to ' + subject + ' and simplify it into three to five large shapes. Keep the overall structure clear before adding small details.';
+  const exercise = 'Make three small thumbnail studies of ' + subject + '. Change the dominant shape or the main colour balance in each version. Choose the strongest arrangement, then develop it using ' + (medium || 'your chosen medium') + '.';
+  return { look, methods, borrow, exercise, palette };
+}
 async function getMediaPage(after, page) {
   const url = new URL(API);
   url.search = new URLSearchParams({
@@ -127,7 +178,26 @@ async function importMedia(item, existingPosts) {
   const id = Number(item.id);
   const recordKey = 'imports/wordpress-media/' + id + '.json';
   const importedRecord = await store.get(recordKey, { type: 'json' });
-  if (importedRecord?.slug) return { outcome: 'skipped', reason: 'already-imported', id, slug: importedRecord.slug };
+  if (importedRecord?.slug) {
+    const existingPostKey = 'posts/' + importedRecord.slug + '.json';
+    const existingPost = await store.get(existingPostKey, { type: 'json' });
+    if (existingPost && !existingPost.paintingNotes) {
+      const captionText = plainText(rendered(item.caption));
+      const descriptionText = plainText(stripAttachmentPreview(rendered(item.description)));
+      const context = [existingPost.title, captionText, descriptionText, item.alt_text || ''].join(' ');
+      existingPost.paintingNotes = buildPaintingNotes({
+        title: existingPost.title,
+        altText: existingPost.altText || item.alt_text || '',
+        descriptionText: descriptionText || captionText,
+        movement: existingPost.movement || inferMovement(context),
+        medium: existingPost.medium || inferMedium(context),
+      });
+      existingPost.updatedAt = new Date().toISOString();
+      await store.setJSON(existingPostKey, existingPost);
+      return { outcome: 'enriched', reason: 'added-learning-notes', id, slug: importedRecord.slug };
+    }
+    return { outcome: 'skipped', reason: 'already-imported', id, slug: importedRecord.slug };
+  }
 
   const existingGallerySlug = EXISTING_GALLERY_MEDIA.get(id);
   if (existingGallerySlug) {
@@ -194,6 +264,7 @@ async function importMedia(item, existingPosts) {
     imageUrl: '/.netlify/functions/image?slug=' + encodeURIComponent(slug),
     imageType: type, date, postType: 'artwork', movement, medium,
     labels: ['Daily Art', movement], palette: [], status: 'published',
+    paintingNotes: buildPaintingNotes({ title, altText, descriptionText: descriptionText || captionText, movement, medium }),
     sourceMediaId: id, sourceMediaUrl: source.href, updatedAt: new Date().toISOString(),
   };
   await store.setJSON(postKey, post);
@@ -211,7 +282,7 @@ export default async (request) => {
     source: 'ProminentPainting.com WordPress Media Library',
     schedule: 'Daily at 10:00 UTC (11:00 BST in summer)',
     startedAt: new Date().toISOString(),
-    found: 0, imported: 0, skipped: 0, failed: 0, results: [],
+    found: 0, imported: 0, enriched: 0, skipped: 0, failed: 0, results: [],
   };
   try {
     report.legacyCleanup = await removeAccidentalLegacyImports();
@@ -240,6 +311,7 @@ export default async (request) => {
         const result = await importMedia(item, existingPosts);
         report.results.push(result);
         if (result.outcome === 'imported') report.imported++;
+        else if (result.outcome === 'enriched') report.enriched++;
         else report.skipped++;
       } catch (error) {
         report.failed++;
