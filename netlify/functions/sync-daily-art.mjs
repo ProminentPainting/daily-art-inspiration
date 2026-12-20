@@ -8,6 +8,37 @@ const LOOKBACK_DAYS = 7;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 4;
 const REPORT_KEY = 'state/wordpress-media-sync.json';
+const LEGACY_IMPORTS_TO_REMOVE = [
+  [22434, 'crumbling-statue-of-a-forgotten-king-in-a-dry-scorching-desert-in-the-style-of-h'],
+  [22447, 'steampunk-airship-docking-at-a-towering-brass-metropolis-in-the-style-of-georgia'],
+  [22489, 'a-dense-jungle-of-alien-flora-with-bioluminescent-leaves-in-the-style-of-georgia'],
+  [22507, 'mysterious-glowing-portal-deep-inside-a-crystal-cave-in-the-style-of-caspar-davi'],
+  [22509, 'quiet-forest-path-at-dawn-with-golden-sunbeams-in-the-style-of-joan-miro'],
+  [22619, 'cyberpunk-hacker-surrounded-by-floating-holographic-screens-in-the-style-of-johannes'],
+  [22635, 'a-cyberpunk-street-vendor-selling-noodle-soup-to-a-robot-in-the-style-of-pablo-p'],
+  [22677, 'solitary-lighthouse-standing-against-a-turbulent-storm-in-the-style-of-henri-mat'],
+  [22686, 'a-hidden-oasis-made-entirely-of-candy-and-sweets-in-the-style-of-j-m-w-turner'],
+  [22734, 'a-mystical-forge-where-weapons-are-hammered-from-pure-light-in-the-style-of-geor'],
+  [22747, 'lone-diver-discovering-an-ancient-sunken-civilization-in-the-style-of-leonardo-d'],
+];
+const LEGACY_CLEANUP_MARKER = 'state/legacy-import-cleanup-v1.json';
+
+async function removeAccidentalLegacyImports() {
+  const completed = await store.get(LEGACY_CLEANUP_MARKER, { type: 'json' });
+  if (completed?.completed) return { alreadyCompleted: true, removed: 0, mediaIds: [] };
+  const removed = [];
+  for (const [mediaId, slug] of LEGACY_IMPORTS_TO_REMOVE) {
+    await store.delete('posts/' + slug + '.json');
+    await store.delete('images/' + slug);
+    removed.push(mediaId);
+  }
+  await store.setJSON(LEGACY_CLEANUP_MARKER, {
+    completed: true,
+    completedAt: new Date().toISOString(),
+    removedMediaIds: removed,
+  });
+  return { alreadyCompleted: false, removed: removed.length, mediaIds: removed };
+}
 const EXISTING_GALLERY_MEDIA = new Map([
   [23229, 'lone-rider-desert-silver-sand-two-moons'],
   [23285, 'a-mystical-forge-weapons-hammered-from-pure-light'],
@@ -182,6 +213,13 @@ export default async (request) => {
     startedAt: new Date().toISOString(),
     found: 0, imported: 0, skipped: 0, failed: 0, results: [],
   };
+  try {
+    report.legacyCleanup = await removeAccidentalLegacyImports();
+  } catch (error) {
+    report.failed++;
+    report.legacyCleanupError = error instanceof Error ? error.message : 'Legacy cleanup failed.';
+    console.error('Could not remove accidental November imports:', error);
+  }
   try {
     const after = new Date(Date.now() - LOOKBACK_DAYS * 86400000).toISOString();
     const items = [];
