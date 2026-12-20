@@ -181,7 +181,7 @@ async function importMedia(item, existingPosts) {
   if (importedRecord?.slug) {
     const existingPostKey = 'posts/' + importedRecord.slug + '.json';
     const existingPost = await store.get(existingPostKey, { type: 'json' });
-    if (existingPost && !existingPost.paintingNotes) {
+    if (existingPost && !existingPost.paintingNotes && !EXISTING_GALLERY_MEDIA.has(id)) {
       const captionText = plainText(rendered(item.caption));
       const descriptionText = plainText(stripAttachmentPreview(rendered(item.description)));
       const context = [existingPost.title, captionText, descriptionText, item.alt_text || ''].join(' ');
