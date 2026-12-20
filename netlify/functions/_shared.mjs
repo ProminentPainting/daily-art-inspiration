@@ -27,10 +27,19 @@ export function plainText(value = '') {
 }
 
 export async function getAllPosts() {
-  const { blobs } = await store.list({ prefix: 'posts/' });
-  const posts = await Promise.all(blobs.map(({ key }) => store.get(key, { type: 'json' })));
-  return posts.filter(Boolean).filter((post) => post.status === 'published')
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const { blobs = [] } = await store.list({ prefix: 'posts/' });
+  const results = await Promise.all(blobs.map(async ({ key }) => {
+    try {
+      const post = await store.get(key, { type: 'json' });
+      return post && post.status === 'published' ? post : null;
+    } catch (error) {
+      // One malformed or unreadable record must not prevent the rest of the gallery loading.
+      console.error('Skipping unreadable gallery record:', key, error);
+      return null;
+    }
+  }));
+  return results.filter(Boolean)
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
 
 export function requireToken(request) {
