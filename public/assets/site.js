@@ -29,8 +29,12 @@ function render() {
   const emptyHome = document.getElementById('latest-empty');
   if (emptyHome) emptyHome.hidden = posts.length > 0;
 }
-fetch('/api/posts').then((r) => { if (!r.ok) throw new Error('Could not load'); return r.json(); })
+fetch('/.netlify/functions/posts').then((r) => { if (!r.ok) return r.json().catch(() => ({})).then((body) => { throw new Error(body.diagnostic || body.error || ('Posts endpoint returned ' + r.status)); }); return r.json(); })
   .then((data) => { posts = Array.isArray(data.posts) ? data.posts : []; render(); })
-  .catch(() => {
-    ['latest-grid','archive-grid'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = '<p class="empty-state">The gallery could not load just now. Please refresh in a moment.</p>'; });
+  .catch((error) => {
+    console.error('Gallery data request failed:', error);
+    ['latest-grid','archive-grid'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '<p class="empty-state">The gallery could not load: ' + escapeHTML(error.message || 'unknown error') + '. Please try again shortly.</p>';
+    });
   });
