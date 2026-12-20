@@ -25,14 +25,16 @@
   status = 200
 
 [[redirects]]
-  from = "/api/image/:slug"
-  to = "/.netlify/functions/image?slug=:slug"
+  from = "/api/image/*"
+  to = "/.netlify/functions/image?slug=:splat"
   status = 200
+  force = true
 
 [[redirects]]
-  from = "/art/:slug"
-  to = "/.netlify/functions/article?slug=:slug"
+  from = "/art/*"
+  to = "/.netlify/functions/article?slug=:splat"
   status = 200
+  force = true
 
 [[redirects]]
   from = "/sitemap.xml"
