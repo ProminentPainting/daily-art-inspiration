@@ -55,7 +55,7 @@ function inferMedium(text) {
   const matches = [
     [/\bwatercolou?r\b/, 'Watercolour'], [/\bgouache\b/, 'Gouache'],
     [/\bpastel\b/, 'Pastel'], [/\bcharcoal\b/, 'Charcoal'],
-    [/\boil painting|oil-painting|\boils\b/, 'Oil painting'],
+    [/\boil[\s-]?painting\b|\boilpainting\b|\boils\b/, 'Oil painting'],
     [/\bacrylic\b/, 'Acrylic'], [/\blinocut|woodcut|printmaking|screenprint\b/, 'Printmaking'],
     [/\bmixed media|collage\b/, 'Mixed media'], [/\bdigital\b/, 'Digital art'],
   ];
