@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Painting Inspiration Studio | Daily Art Inspiration</title>
+  <meta name="description" content="Generate a fresh painting idea with an art movement, medium, colour palette, composition cue and simple studio challenge.">
+  <link rel="canonical" href="/inspiration.html">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css?v=6">
+  <script defer src="/assets/site.js?v=7"></script>
+  <script defer src="/assets/inspiration.js?v=1"></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="Daily Art Inspiration home"><span class="brand-mark">DAI</span><span><strong>Daily Art</strong><small>INSPIRATION</small></span></a>
+  <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  <nav class="main-nav">
+    <a href="/">Home</a>
+    <a href="/artworks.html">Daily Artworks</a>
+    <a href="/movements.html">Movements &amp; Styles</a>
+    <a class="active" href="/inspiration.html">Inspiration Tool</a>
+    <a href="/about.html">About</a>
+  </nav>
+</header>
+<main>
+  <section class="page-hero shell inspiration-hero">
+    <p class="eyebrow">A LITTLE CREATIVE SPARK</p>
+    <h1>Find your next <em>painting.</em></h1>
+    <p class="page-lede">A fresh starting point for your sketchbook. Mix a subject, an artistic approach and a palette, then turn the idea into your own work.</p>
+  </section>
+
+  <section class="shell inspiration-layout">
+    <aside class="inspiration-controls">
+      <p class="eyebrow">MAKE IT YOURS</p>
+      <h2>Shape your idea</h2>
+      <p class="inspiration-small">Choose a direction, or leave any setting on “Surprise me”.</p>
+      <label for="idea-subject">Subject</label>
+      <select id="idea-subject">
+        <option value="any">Surprise me</option>
+        <option value="landscape">Landscape &amp; nature</option>
+        <option value="urban">Urban &amp; everyday places</option>
+        <option value="still-life">Still life</option>
+        <option value="portrait">People &amp; portraits</option>
+        <option value="animals">Animals &amp; wildlife</option>
+        <option value="imaginative">Imagination &amp; fantasy</option>
+      </select>
+      <label for="idea-movement">Artistic approach</label>
+      <select id="idea-movement">
+        <option value="any">Surprise me</option>
+        <option>Impressionism</option>
+        <option>Expressionism</option>
+        <option>Abstract art</option>
+        <option>Street art &amp; collage</option>
+        <option>Cubism</option>
+        <option>Surrealism</option>
+        <option>Post-Impressionism</option>
+        <option>Minimalism</option>
+        <option>Fauvism</option>
+      </select>
+      <label for="idea-medium">Medium</label>
+      <select id="idea-medium">
+        <option value="any">Surprise me</option>
+        <option>Watercolour</option>
+        <option>Acrylic</option>
+        <option>Gouache</option>
+        <option>Oil paint</option>
+        <option>Soft pastel</option>
+        <option>Charcoal &amp; mixed media</option>
+      </select>
+      <label for="idea-mood">Mood</label>
+      <select id="idea-mood">
+        <option value="any">Surprise me</option>
+        <option>Quiet and contemplative</option>
+        <option>Bold and energetic</option>
+        <option>Dreamlike and mysterious</option>
+        <option>Warm and optimistic</option>
+        <option>Playful and unexpected</option>
+      </select>
+      <button class="button inspiration-generate" id="generate-idea" type="button">Generate a painting idea ↗</button>
+      <p class="inspiration-note">Every combination is created in your browser. No account, API key or image-generation credits are needed.</p>
+    </aside>
+
+    <section class="inspiration-result" aria-live="polite" aria-labelledby="result-title">
+      <div class="result-topline"><span class="eyebrow">YOUR PAINTING BRIEF</span><span class="result-number" id="idea-number">IDEA 01</span></div>
+      <h2 id="result-title">The greenhouse after rain</h2>
+      <p class="result-intro" id="result-intro">A glasshouse just after a shower, where leaves, panes and puddles catch the last light.</p>
+      <div class="result-feature-grid">
+        <article class="result-feature">
+          <span class="result-label">ARTISTIC APPROACH</span>
+          <h3 id="result-movement">Impressionism</h3>
+          <p id="result-movement-note">Use broken marks and changing light to suggest the scene rather than describe every detail.</p>
+        </article>
+        <article class="result-feature">
+          <span class="result-label">MEDIUM</span>
+          <h3 id="result-medium">Watercolour</h3>
+          <p id="result-medium-note">Let transparent washes overlap; keep a few paper-white highlights for reflected light.</p>
+        </article>
+        <article class="result-feature result-palette">
+          <span class="result-label">PALETTE TO TRY</span>
+          <h3 id="result-palette-name">Rain-washed glass</h3>
+          <div class="palette-swatches" id="result-swatches" aria-label="Suggested colour palette"></div>
+          <p id="result-palette-note">Deep sap green, muted teal, lemon, warm grey and a small note of coral.</p>
+        </article>
+        <article class="result-feature">
+          <span class="result-label">COMPOSITION CUE</span>
+          <h3 id="result-composition">Frame within a frame</h3>
+          <p id="result-composition-note">Use the greenhouse doorway to frame the brightest area; let foreground leaves overlap the edges.</p>
+        </article>
+      </div>
+      <div class="result-challenge">
+        <span class="result-label">THE CREATIVE CHALLENGE</span>
+        <p id="result-challenge">Limit yourself to five colours and three large value shapes. Save the smallest details for the very end.</p>
+      </div>
+      <div class="result-actions">
+        <button class="button" id="copy-idea" type="button">Copy full painting brief</button>
+        <span id="copy-feedback" class="copy-feedback" role="status"></span>
+        <span class="result-footnote">Make it yours — change the subject, palette or rules as you paint.</span>
+      </div>
+    </section>
+  </section>
+
+  <section class="section shell inspiration-how">
+    <div>
+      <p class="eyebrow">HOW TO USE YOUR BRIEF</p>
+      <h2>Start small. Stay curious.</h2>
+    </div>
+    <div class="inspiration-steps">
+      <p><span>01</span> Make three tiny thumbnails before choosing a composition.</p>
+      <p><span>02</span> Pick a limited palette and mix your colours before you begin.</p>
+      <p><span>03</span> Keep one unexpected detail that makes the subject your own.</p>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="shell footer-bottom">
+    <span>© <span id="year"></span> Daily Art Inspiration</span>
+    <span><a href="/artworks.html">Browse the gallery</a> · <a href="https://prominentpainting.com/" target="_blank" rel="noopener noreferrer">More painting guides at ProminentPainting.com ↗</a></span>
+  </div>
+</footer>
+</body>
+</html>

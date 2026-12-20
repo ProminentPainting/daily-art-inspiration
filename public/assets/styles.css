@@ -40,3 +40,48 @@
 .article-source-note{font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:17px;margin-top:28px}
 .article-source-note a{color:var(--rust);text-decoration:underline}
 @media(max-width:620px){.hero-art{height:340px}.learning-grid{grid-template-columns:1fr}.studio-exercise{grid-column:auto}.learning-card{padding:19px}.style-art{aspect-ratio:16/10}}
+
+/* Browser-only painting inspiration generator */
+.inspiration-hero{padding-bottom:35px}
+.inspiration-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:30px;align-items:start;padding-bottom:85px}
+.inspiration-controls{background:#e9e3d8;padding:28px;display:grid;gap:11px;position:sticky;top:18px}
+.inspiration-controls h2,.inspiration-how h2{font:500 30px/1.18 var(--serif);margin:0}
+.inspiration-small,.inspiration-note{font-size:12px;line-height:1.65;color:var(--muted);margin:0 0 7px}
+.inspiration-controls label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#625d54;margin-top:7px}
+.inspiration-controls select{width:100%;min-width:0;background:#fbf8f1;color:var(--ink);border:1px solid #d4ccbd;padding:12px 11px;font:13px var(--sans);border-radius:0}
+.inspiration-generate{width:100%;border:0;cursor:pointer;margin-top:10px}
+.inspiration-note{border-top:1px solid #d1c8b8;padding-top:14px;margin-top:5px}
+.inspiration-result{background:#fbf8f1;border:1px solid var(--line);padding:clamp(22px,4vw,42px);min-width:0}
+.result-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.result-topline .eyebrow{margin:0}
+.result-number{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--rust)}
+.inspiration-result>h2{font:500 clamp(32px,4.2vw,52px)/1.08 var(--serif);letter-spacing:-.7px;margin:24px 0 12px}
+.result-intro{max-width:700px;color:var(--muted);font-size:16px;line-height:1.75;margin:0 0 28px}
+.result-feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.result-feature{background:#eee9df;border-top:2px solid var(--rust);padding:20px;min-width:0}
+.result-label{display:block;font-size:9px;font-weight:700;letter-spacing:1.4px;color:var(--rust);margin-bottom:11px}
+.result-feature h3{font:500 22px/1.2 var(--serif);margin:0 0 8px}
+.result-feature p{font-size:12px;line-height:1.7;color:#625e55;margin:0}
+.result-palette{grid-row:span 1}
+.palette-swatches{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 12px}
+.palette-chip{display:inline-flex;align-items:center;gap:5px;font-size:9px;color:#655f57}
+.palette-chip i{display:block;width:20px;height:20px;border:1px solid rgba(0,0,0,.12);border-radius:50%}
+.palette-chip small{max-width:58px;line-height:1.2}
+.result-challenge{background:#27312e;color:#f8f3e9;padding:22px 24px;margin-top:14px}
+.result-challenge .result-label{color:#efc58c}
+.result-challenge p{font:500 19px/1.5 var(--serif);margin:0}
+.result-actions{display:flex;align-items:center;flex-wrap:wrap;gap:15px;margin-top:20px}
+.result-actions button{border:0;cursor:pointer}
+.copy-feedback{font-size:11px;color:#3e6655}
+.result-footnote{flex-basis:100%;font-size:10px;color:var(--muted)}
+.inspiration-how{display:grid;grid-template-columns:.8fr 1.2fr;gap:70px;border-top:1px solid var(--line);padding-top:45px}
+.inspiration-how .eyebrow{margin-bottom:10px}
+.inspiration-steps{display:grid;gap:13px}
+.inspiration-steps p{display:flex;align-items:baseline;gap:14px;margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.inspiration-steps span{font-size:10px;color:var(--rust);font-weight:700;letter-spacing:1px}
+.inspiration-promo{background:#e9e3d8;padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:36px}
+.inspiration-promo .eyebrow{margin-bottom:8px}
+.inspiration-promo h2{font:500 29px/1.15 var(--serif);margin:0 0 7px}
+.inspiration-promo p{font-size:12px;color:var(--muted);margin:0;line-height:1.6}
+@media(max-width:800px){.inspiration-layout{grid-template-columns:1fr;gap:20px}.inspiration-controls{position:static;grid-template-columns:1fr 1fr;gap:10px 13px}.inspiration-controls .eyebrow,.inspiration-controls h2,.inspiration-small,.inspiration-generate,.inspiration-note{grid-column:1/-1}.inspiration-how{gap:30px}}
+@media(max-width:620px){.inspiration-layout{padding-bottom:55px}.inspiration-controls{grid-template-columns:1fr;padding:22px}.inspiration-controls>*{grid-column:1!important}.inspiration-result{padding:22px 18px}.result-feature-grid{grid-template-columns:1fr}.inspiration-how{grid-template-columns:1fr;gap:20px}.inspiration-promo{align-items:flex-start;flex-direction:column;padding:24px}}
