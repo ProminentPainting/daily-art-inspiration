@@ -1,0 +1,202 @@
+import { store, slugify, plainText, sanitiseArticleHtml } from './_shared.mjs';
+
+const API = 'https://prominentpainting.com/wp-json/wp/v2/media';
+const HOSTS = new Set(['prominentpainting.com', 'www.prominentpainting.com']);
+const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const MAX_BYTES = 8 * 1024 * 1024;
+const LOOKBACK_DAYS = 35;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 4;
+const REPORT_KEY = 'state/wordpress-media-sync.json';
+
+const rendered = (field) => typeof field === 'string' ? field : (field?.rendered || '');
+const filename = (item) => {
+  if (item?.media_details?.file) return String(item.media_details.file).split('/').pop();
+  try { return new URL(item.source_url).pathname.split('/').pop() || ''; }
+  catch { return ''; }
+};
+const isDailyArt = (item) => /^daily-art-/i.test(filename(item));
+const dateOf = (item) => {
+  const raw = item.date_gmt ? (String(item.date_gmt).endsWith('Z') ? item.date_gmt : item.date_gmt + 'Z') : item.date;
+  const date = new Date(raw || Date.now());
+  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+};
+const stripAttachmentPreview = (html) => String(html || '')
+  .replace(/<p\b[^>]*class=["'][^"']*\battachment\b[^"']*["'][\s\S]*?<\/p>/gi, '').trim();
+const safeUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && HOSTS.has(url.hostname) ? url : null;
+  } catch { return null; }
+};
+function inferMovement(text) {
+  const value = String(text || '').toLowerCase();
+  const matches = [
+    [/\b(abstract expressionism|abstract expressionist)\b/, 'Abstract Expressionism'],
+    [/\b(post[- ]impressionism|post[- ]impressionist)\b/, 'Post-Impressionism'],
+    [/\b(impressionism|impressionist)\b/, 'Impressionism'],
+    [/\b(cubism|cubist)\b/, 'Cubism'],
+    [/\b(expressionism|expressionist)\b/, 'Expressionism'],
+    [/\b(street art|street-art|graffiti)\b/, 'Street Art'],
+    [/\b(surrealism|surrealist)\b/, 'Surrealism'],
+    [/\b(minimalism|minimalist)\b/, 'Minimalism'],
+    [/\b(fauvism|fauvist)\b/, 'Fauvism'],
+    [/\b(baroque)\b/, 'Baroque'],
+    [/\b(renaissance)\b/, 'Renaissance'],
+    [/\b(pop art)\b/, 'Pop Art'],
+    [/\b(realism|realist)\b/, 'Realism'],
+    [/\b(abstract|abstraction)\b/, 'Abstract Art'],
+  ];
+  for (const [pattern, name] of matches) if (pattern.test(value)) return name;
+  return 'Daily Art';
+}
+function inferMedium(text) {
+  const value = String(text || '').toLowerCase();
+  const matches = [
+    [/\bwatercolou?r\b/, 'Watercolour'], [/\bgouache\b/, 'Gouache'],
+    [/\bpastel\b/, 'Pastel'], [/\bcharcoal\b/, 'Charcoal'],
+    [/\boil painting|oil-painting|\boils\b/, 'Oil painting'],
+    [/\bacrylic\b/, 'Acrylic'], [/\blinocut|woodcut|printmaking|screenprint\b/, 'Printmaking'],
+    [/\bmixed media|collage\b/, 'Mixed media'], [/\bdigital\b/, 'Digital art'],
+  ];
+  for (const [pattern, name] of matches) if (pattern.test(value)) return name;
+  return 'Art study';
+}
+async function getMediaPage(after, page) {
+  const url = new URL(API);
+  url.search = new URLSearchParams({
+    after, media_type: 'image', order: 'asc', orderby: 'date',
+    per_page: String(PAGE_SIZE), page: String(page),
+    _fields: 'id,date,date_gmt,mime_type,source_url,alt_text,media_details,title,caption,description',
+  }).toString();
+  const response = await fetch(url, {
+    headers: { accept: 'application/json', 'user-agent': 'DailyArtInspirationSync/1.0' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error('WordPress media API returned HTTP ' + response.status + ' on page ' + page + '.');
+  const items = await response.json();
+  if (!Array.isArray(items)) throw new Error('WordPress media API returned an unexpected response.');
+  return { items, pages: Number(response.headers.get('x-wp-totalpages') || 1) };
+}
+async function importMedia(item, existingPosts) {
+  const id = Number(item.id);
+  const recordKey = 'imports/wordpress-media/' + id + '.json';
+  const importedRecord = await store.get(recordKey, { type: 'json' });
+  if (importedRecord?.slug) return { outcome: 'skipped', reason: 'already-imported', id, slug: importedRecord.slug };
+
+  const title = plainText(rendered(item.title)) || ('Daily artwork ' + id);
+  const titleSlug = slugify(title);
+  const match = existingPosts.find((post) => post.slug === titleSlug || slugify(post.title) === titleSlug);
+  if (match) {
+    await store.setJSON(recordKey, { mediaId: id, slug: match.slug, matchedExistingPost: true, importedAt: new Date().toISOString() });
+    return { outcome: 'skipped', reason: 'matching-gallery-title', id, slug: match.slug };
+  }
+
+  const source = safeUrl(item.source_url);
+  if (!source) throw new Error('Media ' + id + ' has an invalid or non-approved source URL.');
+  const imageResponse = await fetch(source, {
+    headers: { accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!imageResponse.ok) throw new Error('Image download returned HTTP ' + imageResponse.status + ' for media ' + id + '.');
+  if (!safeUrl(imageResponse.url || source.href)) throw new Error('Image download redirected outside ProminentPainting.com.');
+  const type = (imageResponse.headers.get('content-type') || item.mime_type || '').split(';')[0].trim().toLowerCase();
+  if (!TYPES.has(type)) throw new Error('Unsupported image type for media ' + id + ': ' + type);
+  if (Number(imageResponse.headers.get('content-length') || 0) > MAX_BYTES) throw new Error('Image exceeds the 8 MB limit.');
+  const bytes = await imageResponse.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > MAX_BYTES) throw new Error('Image is empty or exceeds the 8 MB limit.');
+
+  const caption = rendered(item.caption);
+  const description = stripAttachmentPreview(rendered(item.description));
+  const body = sanitiseArticleHtml(description || caption).slice(0, 50000);
+  const descriptionText = plainText(description);
+  const captionText = plainText(caption);
+  const excerpt = (descriptionText || captionText || ('Original daily artwork from ProminentPainting.com: ' + title + '.')).slice(0, 320);
+  const context = [title, captionText, descriptionText, item.alt_text || ''].join(' ');
+  const movement = inferMovement(context);
+  const medium = inferMedium(context);
+  const date = dateOf(item);
+  let slug = titleSlug;
+  if (existingPosts.some((post) => post.slug === slug)) slug += '-' + date.slice(0, 10);
+  if (existingPosts.some((post) => post.slug === slug)) slug += '-' + id;
+
+  const imageKey = 'images/' + slug;
+  const postKey = 'posts/' + slug + '.json';
+  const altText = String(item.alt_text || '').trim() || ('Artwork titled ' + title + '.');
+  await store.set(imageKey, bytes, { metadata: {
+    contentType: type,
+    filename: filename(item) || (slug + '.' + type.split('/')[1]),
+    importedFrom: 'ProminentPainting.com WordPress Media Library',
+    wordpressMediaId: String(id),
+    sourceUrl: source.href,
+  } });
+  const storedImage = await store.getWithMetadata(imageKey, { type: 'arrayBuffer', consistency: 'strong' });
+  if (!storedImage?.data || storedImage.data.byteLength !== bytes.byteLength) {
+    throw new Error('Netlify image verification failed for WordPress media ' + id + '.');
+  }
+
+  const post = {
+    id: slug, slug, title, excerpt, contentHtml: body, altText,
+    imageUrl: '/.netlify/functions/image?slug=' + encodeURIComponent(slug),
+    imageType: type, date, postType: 'artwork', movement, medium,
+    labels: ['Daily Art', movement], palette: [], status: 'published',
+    sourceMediaId: id, sourceMediaUrl: source.href, updatedAt: new Date().toISOString(),
+  };
+  await store.setJSON(postKey, post);
+  const check = await store.get(postKey, { type: 'json' });
+  if (!check || check.status !== 'published' || check.slug !== slug) {
+    throw new Error('Netlify article verification failed for WordPress media ' + id + '.');
+  }
+  await store.setJSON(recordKey, { mediaId: id, slug, sourceUrl: source.href, importedAt: new Date().toISOString(), imageBytes: bytes.byteLength });
+  existingPosts.push(post);
+  return { outcome: 'imported', id, slug, title, bytes: bytes.byteLength };
+}
+
+export default async (request) => {
+  const report = {
+    source: 'ProminentPainting.com WordPress Media Library',
+    schedule: 'Daily at 10:00 UTC (11:00 BST in summer)',
+    startedAt: new Date().toISOString(),
+    found: 0, imported: 0, skipped: 0, failed: 0, results: [],
+  };
+  try {
+    const after = new Date(Date.now() - LOOKBACK_DAYS * 86400000).toISOString();
+    const items = [];
+    let pages = 1;
+    for (let page = 1; page <= Math.min(MAX_PAGES, pages); page++) {
+      const result = await getMediaPage(after, page);
+      items.push(...result.items);
+      pages = result.pages;
+      if (result.items.length < PAGE_SIZE) break;
+    }
+    const candidates = items.filter(isDailyArt).sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+    report.found = candidates.length;
+    const { blobs } = await store.list({ prefix: 'posts/' });
+    const posts = await Promise.all(blobs.map(({ key }) => store.get(key, { type: 'json' })));
+    const existingPosts = posts.filter((post) => post?.status === 'published');
+    for (const item of candidates) {
+      try {
+        const result = await importMedia(item, existingPosts);
+        report.results.push(result);
+        if (result.outcome === 'imported') report.imported++;
+        else report.skipped++;
+      } catch (error) {
+        report.failed++;
+        report.results.push({ outcome: 'failed', id: Number(item.id), title: plainText(rendered(item.title)), error: error instanceof Error ? error.message : 'Unknown import error.' });
+        console.error('Daily art import failed for WordPress media ' + item.id, error);
+      }
+    }
+  } catch (error) {
+    report.failed++;
+    report.error = error instanceof Error ? error.message : 'Unknown sync error.';
+    console.error('Daily WordPress media sync failed:', error);
+  }
+  report.completedAt = new Date().toISOString();
+  await store.setJSON(REPORT_KEY, report);
+  console.log('Daily WordPress media sync report:', JSON.stringify(report));
+};
+
+export const config = {
+  // Netlify cron uses UTC; this is after the 06:00 Europe/London artwork run in both GMT and BST.
+  schedule: '0 10 * * *',
+};
