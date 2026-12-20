@@ -4,10 +4,24 @@ const API = 'https://prominentpainting.com/wp-json/wp/v2/media';
 const HOSTS = new Set(['prominentpainting.com', 'www.prominentpainting.com']);
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const MAX_BYTES = 8 * 1024 * 1024;
-const LOOKBACK_DAYS = 35;
+const LOOKBACK_DAYS = 7;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 4;
 const REPORT_KEY = 'state/wordpress-media-sync.json';
+const EXISTING_GALLERY_MEDIA = new Map([
+  [23229, 'lone-rider-desert-silver-sand-two-moons'],
+  [23285, 'a-mystical-forge-weapons-hammered-from-pure-light'],
+  [23288, 'the-moonlit-astronomers-library'],
+  [23370, 'moonlit-orchid-conservatory-dreamlike-tropical-garden'],
+  [23459, 'the-tidal-marsh-observatory-cranes-at-first-light'],
+  [23555, 'the-metaphysical-aviary-celestial-rotunda'],
+  [23615, 'blue-hour-on-the-cafe-terrace'],
+  [23623, 'the-quiet-room-expressionist-interior-study'],
+  [23624, 'colour-in-balance-abstract-gouache-still-life'],
+  [23625, 'a-moment-apart-impressionist-portrait-study'],
+  [23626, 'wild-instinct-leopard-street-art-collage'],
+  [23627, 'red-black-and-quiet-space-geometric-abstract'],
+]);
 
 const rendered = (field) => typeof field === 'string' ? field : (field?.rendered || '');
 const filename = (item) => {
@@ -65,7 +79,7 @@ function inferMedium(text) {
 async function getMediaPage(after, page) {
   const url = new URL(API);
   url.search = new URLSearchParams({
-    after, media_type: 'image', order: 'asc', orderby: 'date',
+    after, media_type: 'image', order: 'desc', orderby: 'date',
     per_page: String(PAGE_SIZE), page: String(page),
     _fields: 'id,date,date_gmt,mime_type,source_url,alt_text,media_details,title,caption,description',
   }).toString();
@@ -83,6 +97,15 @@ async function importMedia(item, existingPosts) {
   const recordKey = 'imports/wordpress-media/' + id + '.json';
   const importedRecord = await store.get(recordKey, { type: 'json' });
   if (importedRecord?.slug) return { outcome: 'skipped', reason: 'already-imported', id, slug: importedRecord.slug };
+
+  const existingGallerySlug = EXISTING_GALLERY_MEDIA.get(id);
+  if (existingGallerySlug) {
+    await store.setJSON(recordKey, {
+      mediaId: id, slug: existingGallerySlug, matchedExistingPost: true,
+      importedAt: new Date().toISOString(),
+    });
+    return { outcome: 'skipped', reason: 'already-in-original-gallery', id, slug: existingGallerySlug };
+  }
 
   const title = plainText(rendered(item.title)) || ('Daily artwork ' + id);
   const titleSlug = slugify(title);
