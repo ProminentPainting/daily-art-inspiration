@@ -181,20 +181,37 @@ async function importMedia(item, existingPosts) {
   if (importedRecord?.slug) {
     const existingPostKey = 'posts/' + importedRecord.slug + '.json';
     const existingPost = await store.get(existingPostKey, { type: 'json' });
-    if (existingPost && !existingPost.paintingNotes && !EXISTING_GALLERY_MEDIA.has(id)) {
+    if (existingPost) {
+      let updated = false;
       const captionText = plainText(rendered(item.caption));
       const descriptionText = plainText(stripAttachmentPreview(rendered(item.description)));
-      const context = [existingPost.title, captionText, descriptionText, item.alt_text || ''].join(' ');
-      existingPost.paintingNotes = buildPaintingNotes({
-        title: existingPost.title,
-        altText: existingPost.altText || item.alt_text || '',
-        descriptionText: descriptionText || captionText,
-        movement: existingPost.movement || inferMovement(context),
-        medium: existingPost.medium || inferMedium(context),
-      });
-      existingPost.updatedAt = new Date().toISOString();
-      await store.setJSON(existingPostKey, existingPost);
-      return { outcome: 'enriched', reason: 'added-learning-notes', id, slug: importedRecord.slug };
+      const currentExcerpt = plainText(existingPost.excerpt);
+      const existingBodyText = plainText(existingPost.contentHtml);
+
+      // The WordPress description is the article body. Use the distinct WordPress caption
+      // as the short lede when the current excerpt merely repeats the start of that body.
+      if (captionText && currentExcerpt && existingBodyText.startsWith(currentExcerpt)) {
+        existingPost.excerpt = captionText.slice(0, 320);
+        updated = true;
+      }
+
+      if (!existingPost.paintingNotes && !EXISTING_GALLERY_MEDIA.has(id)) {
+        const context = [existingPost.title, captionText, descriptionText, item.alt_text || ''].join(' ');
+        existingPost.paintingNotes = buildPaintingNotes({
+          title: existingPost.title,
+          altText: existingPost.altText || item.alt_text || '',
+          descriptionText: descriptionText || captionText,
+          movement: existingPost.movement || inferMovement(context),
+          medium: existingPost.medium || inferMedium(context),
+        });
+        updated = true;
+      }
+
+      if (updated) {
+        existingPost.updatedAt = new Date().toISOString();
+        await store.setJSON(existingPostKey, existingPost);
+        return { outcome: 'updated', reason: 'refreshed-summary-or-learning-notes', id, slug: importedRecord.slug };
+      }
     }
     return { outcome: 'skipped', reason: 'already-imported', id, slug: importedRecord.slug };
   }
@@ -235,7 +252,7 @@ async function importMedia(item, existingPosts) {
   const body = sanitiseArticleHtml(description || caption).slice(0, 50000);
   const descriptionText = plainText(description);
   const captionText = plainText(caption);
-  const excerpt = (descriptionText || captionText || ('Original daily artwork from ProminentPainting.com: ' + title + '.')).slice(0, 320);
+  const excerpt = (captionText || descriptionText || ('Original daily artwork from ProminentPainting.com: ' + title + '.')).slice(0, 320);
   const context = [title, captionText, descriptionText, item.alt_text || ''].join(' ');
   const movement = inferMovement(context);
   const medium = inferMedium(context);
@@ -282,7 +299,7 @@ export default async (request) => {
     source: 'ProminentPainting.com WordPress Media Library',
     schedule: 'Daily at 10:00 UTC (11:00 BST in summer)',
     startedAt: new Date().toISOString(),
-    found: 0, imported: 0, enriched: 0, skipped: 0, failed: 0, results: [],
+    found: 0, imported: 0, updated: 0, enriched: 0, skipped: 0, failed: 0, results: [],
   };
   try {
     report.legacyCleanup = await removeAccidentalLegacyImports();
@@ -311,6 +328,7 @@ export default async (request) => {
         const result = await importMedia(item, existingPosts);
         report.results.push(result);
         if (result.outcome === 'imported') report.imported++;
+        else if (result.outcome === 'updated') report.updated++;
         else if (result.outcome === 'enriched') report.enriched++;
         else report.skipped++;
       } catch (error) {
