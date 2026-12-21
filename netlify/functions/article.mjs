@@ -99,6 +99,11 @@ export default async (request) => {
   const canonical = `${origin}/.netlify/functions/article?slug=${encodeURIComponent(slug)}`;
   const image = `${origin}/.netlify/functions/image?slug=${encodeURIComponent(slug)}`;
   const description = plainText(post.excerpt).slice(0, 300);
+  const firstBodyParagraph = plainText(
+    (String(post.contentHtml || '').match(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/i) || [])[1] || ''
+  );
+  // Do not show a lede when it is just a shortened copy of the opening body paragraph.
+  const showLede = Boolean(description) && !firstBodyParagraph.startsWith(description);
   const safeTitle = escapeHtml(post.title);
   const safeDescription = escapeHtml(description);
   const imageAlt = escapeHtml(post.altText);
@@ -128,7 +133,7 @@ export default async (request) => {
   <header class="site-header"><a class="brand" href="/" aria-label="Daily Art Inspiration home"><span class="brand-mark">DAI</span><span><strong>Daily Art</strong><small>INSPIRATION</small></span></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="main-nav"><a href="/">Home</a><a href="/artworks.html">Artworks</a><a href="/movements.html">Movements &amp; Styles</a><a href="/about.html">About</a></nav></header>
   <main class="article-wrap"><a class="back-link" href="/artworks.html">← All artworks</a>
     <p class="eyebrow">${escapeHtml(post.movement || post.postType || 'Gallery feature')} · ${new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-    <h1>${safeTitle}</h1><p class="article-lede">${safeDescription}</p>
+    <h1>${safeTitle}</h1>${showLede ? `<p class="article-lede">${safeDescription}</p>` : ''}
     <figure class="article-image"><img src="${image}" alt="${imageAlt}" loading="eager"><figcaption>${imageAlt}</figcaption></figure>
     <article class="prose">${post.contentHtml || `<p>${safeDescription}</p>`}</article>
     ${learning}
