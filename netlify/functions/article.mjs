@@ -1,4 +1,4 @@
-import { store, escapeHtml, plainText, siteOrigin } from './_shared.mjs';
+import { store, escapeHtml, plainText, siteOrigin, hasRepeatedLook, buildDistinctLook } from './_shared.mjs';
 
 const paintingNotes = {
   'red-black-and-quiet-space-geometric-abstract': {
@@ -103,7 +103,13 @@ export default async (request) => {
   const safeDescription = escapeHtml(description);
   const imageAlt = escapeHtml(post.altText);
   const date = new Date(post.date).toISOString();
-  const notes = post.paintingNotes || paintingNotes[slug];
+  const baseNotes = post.paintingNotes || paintingNotes[slug];
+  const notes = baseNotes ? {
+    ...baseNotes,
+    look: hasRepeatedLook(baseNotes.look, [post.contentHtml, post.excerpt].join(' '))
+      ? buildDistinctLook({ ...post, descriptionText: plainText(post.contentHtml || post.excerpt) })
+      : baseNotes.look,
+  } : null;
   const labels = (post.labels || []).map((label) => `<span class="tag">${escapeHtml(label)}</span>`).join('');
   const learning = notes ? `
     <section class="learning-area">
