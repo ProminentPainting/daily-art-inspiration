@@ -1,4 +1,4 @@
-import { store, slugify, plainText, sanitiseArticleHtml } from './_shared.mjs';
+import { store, slugify, plainText, sanitiseArticleHtml, hasRepeatedLook, buildDistinctLook } from './_shared.mjs';
 
 const API = 'https://prominentpainting.com/wp-json/wp/v2/media';
 const HOSTS = new Set(['prominentpainting.com', 'www.prominentpainting.com']);
@@ -138,9 +138,7 @@ function buildPaintingNotes({ title, altText, descriptionText, movement, medium 
     };
   }
 
-  const look = descriptionText
-    ? descriptionText.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').slice(0, 420)
-    : (altText || title) + '. Notice which forms, colours and contrasts attract attention first.';
+  const look = buildDistinctLook({ title, altText, descriptionText, movement, medium });
   let methods;
   if (/Impressionism/.test(movement)) {
     methods = ['Establish the large light and dark areas before adding smaller marks.', 'Use short, visible strokes that follow the direction of the forms.', 'Let nearby colours influence one another instead of relying on heavy outlines.'];
@@ -195,15 +193,22 @@ async function importMedia(item, existingPosts) {
         updated = true;
       }
 
+      const noteContext = {
+        slug: existingPost.slug,
+        title: existingPost.title,
+        altText: existingPost.altText || item.alt_text || '',
+        descriptionText: descriptionText || captionText || plainText(existingPost.contentHtml),
+        movement: existingPost.movement || inferMovement([existingPost.title, captionText, descriptionText, item.alt_text || ''].join(' ')),
+        medium: existingPost.medium || inferMedium([existingPost.title, captionText, descriptionText, item.alt_text || ''].join(' ')),
+      };
       if (!existingPost.paintingNotes && !EXISTING_GALLERY_MEDIA.has(id)) {
-        const context = [existingPost.title, captionText, descriptionText, item.alt_text || ''].join(' ');
-        existingPost.paintingNotes = buildPaintingNotes({
-          title: existingPost.title,
-          altText: existingPost.altText || item.alt_text || '',
-          descriptionText: descriptionText || captionText,
-          movement: existingPost.movement || inferMovement(context),
-          medium: existingPost.medium || inferMedium(context),
-        });
+        existingPost.paintingNotes = buildPaintingNotes(noteContext);
+        updated = true;
+      } else if (existingPost.paintingNotes && hasRepeatedLook(existingPost.paintingNotes.look, existingPost.contentHtml || existingPost.excerpt)) {
+        existingPost.paintingNotes = {
+          ...existingPost.paintingNotes,
+          look: buildDistinctLook(noteContext),
+        };
         updated = true;
       }
 

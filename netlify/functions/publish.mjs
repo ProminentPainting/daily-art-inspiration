@@ -1,4 +1,4 @@
-import { store, json, slugify, requireToken, sanitiseArticleHtml } from './_shared.mjs';
+import { store, json, slugify, requireToken, sanitiseArticleHtml, plainText, hasRepeatedLook, buildDistinctLook } from './_shared.mjs';
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -32,10 +32,13 @@ export default async (request) => {
     if (postType === 'artwork' && (!look || !methods.length || !borrow || !exercise || !paletteNote)) {
       return json({ error: 'Artwork posts need unique Look closely, Techniques, What to borrow, Studio exercise and Palette notes.' }, 400);
     }
-    const paintingNotes = (look || methods.length || borrow || exercise || paletteNote)
-      ? { look, methods, borrow, exercise, palette: paletteNote }
-      : null;
     const slug = slugify(String(form.get('slug') || title));
+    const distinctLook = hasRepeatedLook(look, contentHtml || excerpt)
+      ? buildDistinctLook({ slug, title, altText, descriptionText: plainText(contentHtml || excerpt), movement, medium })
+      : look;
+    const paintingNotes = (distinctLook || methods.length || borrow || exercise || paletteNote)
+      ? { look: distinctLook, methods, borrow, exercise, palette: paletteNote }
+      : null;
     const imageKey = `images/${slug}`, postKey = `posts/${slug}.json`;
     const imageBytes = await image.arrayBuffer();
     const labels = labelsRaw.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 12);
