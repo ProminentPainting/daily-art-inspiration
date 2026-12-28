@@ -20,6 +20,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/wp-upload-test"
+  to = "/.netlify/functions/wordpress-upload-test"
+  status = 200
+
+[[redirects]]
   from = "/api/import-week"
   to = "/.netlify/functions/import-week"
   status = 200
