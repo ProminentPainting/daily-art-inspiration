@@ -1,4 +1,4 @@
-import { store, escapeHtml, plainText, siteOrigin, hasRepeatedLook, buildDistinctLook } from './_shared.mjs';
+import { store, escapeHtml, plainText, siteOrigin, hasRepeatedLook, buildDistinctLook, buildDistinctTechniques } from './_shared.mjs';
 
 const paintingNotes = {
   'red-black-and-quiet-space-geometric-abstract': {
@@ -106,6 +106,11 @@ export default async (request) => {
   const baseNotes = post.paintingNotes || paintingNotes[slug];
   const notes = baseNotes ? {
     ...baseNotes,
+    methods: buildDistinctTechniques({
+      title: post.title, altText: post.altText,
+      descriptionText: plainText(post.contentHtml || post.excerpt),
+      movement: post.movement || '', medium: post.medium || '',
+    }),
     look: hasRepeatedLook(baseNotes.look, [post.contentHtml, post.excerpt].join(' '))
       ? buildDistinctLook({ ...post, descriptionText: plainText(post.contentHtml || post.excerpt) })
       : baseNotes.look,
