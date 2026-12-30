@@ -1,4 +1,4 @@
-import { store, slugify, plainText, sanitiseArticleHtml, hasRepeatedLook, buildDistinctLook } from './_shared.mjs';
+import { store, slugify, plainText, sanitiseArticleHtml, hasRepeatedLook, buildDistinctLook, buildDistinctTechniques } from './_shared.mjs';
 
 const API = 'https://prominentpainting.com/wp-json/wp/v2/media';
 const HOSTS = new Set(['prominentpainting.com', 'www.prominentpainting.com']);
@@ -127,11 +127,7 @@ function buildPaintingNotes({ title, altText, descriptionText, movement, medium 
   if (/machine|mechanical|flywheel|piston|industrial/.test(context) || movement === 'Cubism') {
     return {
       look: 'Interlocking cylinders, the large flywheel and angular planes turn industrial machinery into a rhythm of repeated shapes. Notice how the brick reds and oxidised greens are balanced by quieter ivory and charcoal areas.',
-      methods: [
-        'Reduce the machine to cylinders, discs and broad angular planes before adding smaller mechanical details.',
-        'Repeat circular and diagonal forms to create visual rhythm; vary their size and overlap rather than outlining every part.',
-        'Combine confident, crisp edges with scraped or broken marks to suggest a tactile industrial surface.',
-      ],
+      methods: buildDistinctTechniques({ title, altText, descriptionText, movement, medium }),
       borrow: 'Use the same approach for a bicycle, engine, workshop tool or kitchen appliance. Simplify it into a handful of interlocking shapes and let their angles carry the composition.',
       exercise: 'Sketch a machine or everyday object using only six shapes: two circles, two rectangles and two angled forms. Make three arrangements, then add brick red, muted green, ivory and charcoal. Keep the clearest contrast around the main form.',
       palette,
@@ -139,18 +135,7 @@ function buildPaintingNotes({ title, altText, descriptionText, movement, medium 
   }
 
   const look = buildDistinctLook({ title, altText, descriptionText, movement, medium });
-  let methods;
-  if (/Impressionism/.test(movement)) {
-    methods = ['Establish the large light and dark areas before adding smaller marks.', 'Use short, visible strokes that follow the direction of the forms.', 'Let nearby colours influence one another instead of relying on heavy outlines.'];
-  } else if (/Expressionism/.test(movement)) {
-    methods = ['Simplify the subject into expressive large shapes.', 'Use line, angle and colour temperature to communicate mood.', 'Keep a few edges strong and allow others to break or disappear.'];
-  } else if (/Street Art/.test(movement)) {
-    methods = ['Establish one clear focal point before layering graphic marks.', 'Combine large flat shapes with a small number of repeated textures.', 'Use a limited set of strong colours to keep the composition unified.'];
-  } else if (/Abstract/.test(movement) || /Cubism/.test(movement)) {
-    methods = ['Reduce the subject to a few dominant shapes before adding detail.', 'Vary the scale and direction of forms to create movement.', 'Balance crisp edges with quieter areas so the composition can breathe.'];
-  } else {
-    methods = ['Begin with the largest shapes and strongest value contrasts.', 'Repeat selected colours or forms to connect different parts of the composition.', 'Keep the focal area more defined and simplify the surrounding detail.'];
-  }
+  const methods = buildDistinctTechniques({ title, altText, descriptionText, movement, medium });
   const subject = String(title || 'your subject').replace(/\s*[:—-].*$/, '').toLowerCase();
   const borrow = 'Choose a familiar subject related to ' + subject + ' and simplify it into three to five large shapes. Keep the overall structure clear before adding small details.';
   const exercise = 'Make three small thumbnail studies of ' + subject + '. Change the dominant shape or the main colour balance in each version. Choose the strongest arrangement, then develop it using ' + (medium || 'your chosen medium') + '.';

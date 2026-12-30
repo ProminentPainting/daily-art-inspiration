@@ -61,6 +61,85 @@ export function buildDistinctLook({ slug = '', title = '', altText = '', descrip
   return 'Begin with the silhouette of ' + subject + ' and notice which edges are most clearly defined. Compare the largest light and dark areas, then follow the smaller accents that connect them. The shifts in scale and detail help the composition hold together without explaining every part.';
 }
 
+
+export function buildDistinctTechniques({ title = '', altText = '', descriptionText = '', movement = '', medium = '' } = {}) {
+  const context = [title, altText, descriptionText].join(' ').toLowerCase();
+  const subject = plainText(title).replace(/\s*[:—–|].*$/, '').trim() || 'this artwork';
+  const name = '“' + subject + '”';
+  const isOil = /oil/.test(String(medium).toLowerCase());
+  const isWater = /watercolou?r|gouache|tempera/.test(String(medium).toLowerCase());
+  const isDry = /charcoal|pastel|pencil|graphite/.test(String(medium).toLowerCase());
+
+  if (/machine|mechanical|flywheel|piston|industrial|engine/.test(context)) return [
+    'Map the cylinders, wheels and hard-edged components in ' + name + ' as overlapping geometric solids; check their alignment before adding bolts or surface detail.',
+    'Use repeated circles and diagonals at different scales to make the machinery feel rhythmic, while reserving the strongest contrast for its central mechanism.',
+    'Break the industrial surfaces with selective dry-brush, scumbling or scraped marks so metal, shadow and worn texture remain visually distinct.'
+  ];
+  if (/portrait|woman|man|face|figure|person|musician|cellist|cello|violin/.test(context)) return [
+    'In ' + name + ', block the head, shoulders and principal instrument or accessory as connected light-and-shadow masses before refining eyes, hands or other small features.',
+    'Let the direction of the strokes describe the form: turn marks around the cheek and hair, and use longer directional lines for clothing, bow or instrument.',
+    'Choose just two or three crisp accents for the gaze, hands or defining object; soften selected contours into the background to avoid an evenly outlined figure.'
+  ];
+  if (/mushroom|fungi|toadstool/.test(context)) return [
+    'Build the caps in ' + name + ' from separate flattened dome shapes, varying their overlap and height so each silhouette remains readable.',
+    'Indicate the gills with fine strokes that radiate from each stem; vary spacing and brightness rather than drawing every line with equal weight.',
+    'Use the darkest ground immediately behind the pale stems and cap edges, then soften the surrounding woodland texture to keep the fungi in front.'
+  ];
+  if (/orchid|flower|botanical|foliage|plant|leaf|garden/.test(context) && !/still life|vase|bowl|lemon|fruit|tabletop/.test(context)) return [
+    'Group the leaves and blooms in ' + name + ' into a few overlapping masses first; preserve the distinctive outline of the main flower instead of detailing every leaf equally.',
+    'Describe each petal with strokes that follow its curve from base to tip, shifting hue and value across the form rather than filling it with one flat colour.',
+    'Reserve the brightest highlights for selected petals, leaf edges or reflected water, and use darker foliage gaps to separate overlapping shapes.'
+  ];
+  if (/leopard|tiger|wildlife|animal|bird|crane|heron|ibis|egret|aviary/.test(context)) return [
+    'Establish the animal silhouette in ' + name + ' with a clear light-dark boundary, then place the eyes, beak or other identifying feature before adding surface pattern.',
+    'Suggest fur, feathers or markings with strokes that follow the body’s direction and change length around joints, wings or facial planes.',
+    'Keep the subject’s key features sharper than the surrounding habitat; simplify distant foliage, architecture or collage marks so they do not compete.'
+  ];
+  if (/still life|vase|bowl|lemon|fruit|tabletop|objects/.test(context)) return [
+    'Arrange the objects in ' + name + ' as distinct silhouettes and check the gaps between them; those negative shapes are as important as the vessels and fruit.',
+    'Describe rounded forms with turning value bands or curved strokes, while keeping the table edge and vessel rims as deliberate directional lines.',
+    'Repeat one accent colour across separate objects to connect the arrangement, then reserve the cleanest highlights for the most important rim or fruit.'
+  ];
+  if (/café|cafe|terrace|street|cyclist|city|urban|rainy|pavement/.test(context)) return [
+    'Use the street perspective in ' + name + ' to guide the eye towards the cyclist or brightest opening; keep paving and building edges converging consistently.',
+    'Separate warm window or lamp light from the cooler street with distinct colour families, allowing reflected light to stretch across the pavement in broken horizontal marks.',
+    'Reduce distant people, signs and architecture to a few grouped shapes; save sharper edges and the strongest light-dark contrast for the near focal area.'
+  ];
+  if (/marsh|coast|landscape|horizon|river|shore|desert|rider|sea|waterfall/.test(context)) return [
+    'Divide ' + name + ' into foreground, middle distance and sky or far shore, changing the size and clarity of marks to make those planes recede.',
+    'Use the horizon and the main path, watercourse or landform as a deliberate route for the viewer’s eye; avoid letting secondary diagonals pull in competing directions.',
+    'Build reflections or atmospheric distance with softer, broader passages, then keep the nearest reeds, rocks or figure silhouette more definite.'
+  ];
+  if (/library|observatory|rotunda|architecture|interior|room|window|arch|building|forge|castle/.test(context)) return [
+    'Set the main architectural lines in ' + name + ' before adding objects: check the arch, window or wall angles and keep the chosen viewpoint consistent.',
+    'Group shelves, furniture, instruments or structural details into large value shapes, using small highlights only where they explain material or catch the light.',
+    'Use cast shadows to connect the architecture to the floor or courtyard; keep the brightest opening or lamp as the clear focal point.'
+  ];
+  if (/abstract|geometric|cubist|shape|colour field|color field/.test(context) || /Abstract|Cubism/i.test(movement)) return [
+    'Reduce ' + name + ' to its dominant planes and map their proportions before adding fine marks; make the largest shape establish the composition’s balance.',
+    'Create movement by alternating broad blocks, narrow bars and directional lines, varying their scale rather than repeating one size mechanically.',
+    'Keep selected boundaries crisp and let other edges break into grain, wash or rubbed texture so the surface has both structure and breathing room.'
+  ];
+  if (/moon|celestial|fantasy|mystical|surreal|portal|light|two moons/.test(context)) return [
+    'Organise the unusual scale and focal objects in ' + name + ' around one clear visual anchor, using silhouettes to make the imagined setting legible.',
+    'Separate the luminous source from surrounding shadow with a controlled value range; add the smallest, brightest highlights only after the larger dark masses are established.',
+    'Repeat a limited set of shapes or colours in distant and near elements to make the dreamlike space feel connected rather than like unrelated details.'
+  ];
+
+  const mediumTip = isOil
+    ? 'Blend only selected transitions and leave some loaded brush marks visible so the surface does not become uniformly smooth.'
+    : isWater
+      ? 'Build transparent washes from light to dark and reserve the paper or pale underlayer for the brightest areas.'
+      : isDry
+        ? 'Layer the marks lightly, vary pressure for tonal range and lift selected highlights to keep the surface lively.'
+        : 'Vary the mark size and edge quality, using broad passages for structure and finer marks only at the focal point.';
+  return [
+    'In ' + name + ', identify the largest silhouette and two supporting shapes; establish their proportions before working on small details.',
+    'Compare the lightest and darkest areas, then use the direction of the main contours to lead the eye through the composition.',
+    mediumTip
+  ];
+}
+
 export async function getAllPosts() {
   const { blobs = [] } = await store.list({ prefix: 'posts/' });
   const results = await Promise.all(blobs.map(async ({ key }) => {
