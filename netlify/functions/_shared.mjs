@@ -85,7 +85,7 @@ export function buildDistinctTechniques({ title = '', altText = '', descriptionT
     'Indicate the gills with fine strokes that radiate from each stem; vary spacing and brightness rather than drawing every line with equal weight.',
     'Use the darkest ground immediately behind the pale stems and cap edges, then soften the surrounding woodland texture to keep the fungi in front.'
   ];
-  if (/orchid|flower|botanical|foliage|plant|leaf|garden/.test(context)) return [
+  if (/orchid|flower|botanical|foliage|plant|leaf|garden/.test(context) && !/still life|vase|bowl|lemon|fruit|tabletop/.test(context)) return [
     'Group the leaves and blooms in ' + name + ' into a few overlapping masses first; preserve the distinctive outline of the main flower instead of detailing every leaf equally.',
     'Describe each petal with strokes that follow its curve from base to tip, shifting hue and value across the form rather than filling it with one flat colour.',
     'Reserve the brightest highlights for selected petals, leaf edges or reflected water, and use darker foliage gaps to separate overlapping shapes.'
